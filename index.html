@@ -185,13 +185,15 @@ const bgm=document.getElementById('bgm');
 let curTrack='music';
 bgm.src=AUDIO.music;
 function startMusic(){ if(S.musicOn){bgm.volume=.5; bgm.play().catch(()=>{});} }
-// switch background track (e.g. to birthday song), with a quick fade
+// switch background track (e.g. to birthday song). Must run inside a user
+// gesture (a tap) so mobile browsers allow the new track to play.
 function setBgTrack(key){
   if(!AUDIO[key]||curTrack===key)return; curTrack=key;
-  const fadeOut=setInterval(()=>{ bgm.volume=Math.max(0,bgm.volume-0.1); if(bgm.volume<=0.05){clearInterval(fadeOut);
-    bgm.src=AUDIO[key]; bgm.loop=true; bgm.volume=0;
-    if(S.musicOn){ bgm.play().catch(()=>{}); const fadeIn=setInterval(()=>{ bgm.volume=Math.min(0.5,bgm.volume+0.08); if(bgm.volume>=0.5)clearInterval(fadeIn); },60); }
-  }},40);
+  try{
+    bgm.pause();
+    bgm.src=AUDIO[key]; bgm.loop=true;
+    if(S.musicOn){ bgm.volume=0.5; const p=bgm.play(); if(p&&p.catch)p.catch(()=>{}); }
+  }catch(e){}
 }
 function sfx(key,vol){ if(!S.musicOn)return; try{const a=new Audio(AUDIO[key]); a.volume=vol||0.8; a.play().catch(()=>{});}catch(e){} }
 function kiss(){ sfx('kiss',0.8); }
@@ -518,7 +520,7 @@ function sNote(el){
   w.appendChild(E('div','spacer'));
   const b=E('button','btn','NEXT ▶'); b.style.marginBottom='22px'; b.disabled=!S.message.trim();
   ta.oninput=()=>{S.message=ta.value; b.disabled=!ta.value.trim();};
-  b.onclick=()=>{ setBgTrack('birthday'); go(sPlayer); }; w.appendChild(b);
+  b.onclick=()=>go(sPlayer); w.appendChild(b);
 }
 
 /* 12. PLAYER PHOTO + CUSTOMIZE */
@@ -588,7 +590,7 @@ function sParty(el){
   c.innerHTML=`<div style="font-size:40px">🎉🎂🎈</div><h2 style="color:var(--deep);font-size:24px;margin-top:8px">Let's go to TN's<br>birthday partyy</h2>`;
   w.appendChild(c); w.appendChild(E('div','spacer'));
   const b=E('button','btn gold','ENTER THE PARTY ▶'); b.style.marginBottom='30px';
-  b.onclick=()=>go(sFinal); w.appendChild(b);
+  b.onclick=()=>{ setBgTrack('birthday'); go(sFinal); }; w.appendChild(b);
 }
 
 /* 14. FINAL SCENE + SAVE */
